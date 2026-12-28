@@ -4,9 +4,8 @@ import { defineConfig, type Plugin } from 'vite'
 /** Typefaces the first screen needs, by the start of their file names. */
 const firstFonts = ['unbounded-latin-wght-normal', 'onest-latin-wght-normal']
 
-/** Link previews need a full address. Vercel supplies the project's own; set SITE_URL on other hosts. */
-const { SITE_URL, VERCEL_PROJECT_PRODUCTION_URL: vercel } = process.env
-const address = (SITE_URL ?? (vercel ? `https://${vercel}` : 'https://heavier.usethisweb.com')).replace(/\/$/, '')
+/** Link previews need a full address. Set SITE_URL to build for another one. */
+const address = (process.env.SITE_URL ?? 'https://heavier.usethisweb.com').replace(/\/$/, '')
 
 function page(): Plugin {
   return {

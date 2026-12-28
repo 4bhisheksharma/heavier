@@ -4,13 +4,14 @@ import { calm } from './kit/frame.ts'
 import { Icon } from './kit/Icon.tsx'
 import { recall, remember } from './kit/memory.ts'
 import { share } from './kit/share.ts'
-import { challenger, firstPair, opening, pairAddress, pairFromAddress, ratio, type Pair } from './pick.ts'
+import { Sheet } from './kit/Sheet.tsx'
+import { challenger, CLASSES, factOf, firstPair, nameOf, opening, pairAddress, pairFromAddress, ratio, ROUNDS, type Load, type Pair } from './pick.ts'
 import { createScene, type Scene } from './scene.ts'
 import * as sound from './sound.ts'
-import { heft, weigh, type Thing } from './things.ts'
+import { heft, weigh } from './things.ts'
 
 const files = import.meta.glob<string>('./pictures/*.webp', { eager: true, query: '?url', import: 'default' })
-const picture = ({ id }: Thing) => files[`./pictures/${id}.webp`]
+const picture = ({ thing: { id } }: Load) => files[`./pictures/${id}.webp`]
 
 const ROLL = 0.55
 
@@ -22,10 +23,13 @@ interface Round {
   fresh: 0 | 1 | null
 }
 
+const last = CLASSES.length - 1
+const rankBefore = () => Math.min(last, Math.max(0, recall('rank', 0)))
+
 const begin = (): Round => {
   const asked = pairFromAddress(location.hash)
   if (asked) return { pair: asked, fresh: null }
-  return { pair: recall('heavier-met', false) ? firstPair(Math.random) : opening, fresh: null }
+  return { pair: recall('met', false) ? firstPair(Math.random, rankBefore()) : opening, fresh: null }
 }
 
 /** The weight, counted up as it's revealed. Heavier things are set in heavier type. */
@@ -74,19 +78,23 @@ export default function App() {
   const sprites = useRef<HTMLElement[]>([])
   const shadows = useRef<HTMLElement[]>([])
   const timers = useRef<number[]>([])
-  const upcoming = useRef<Thing>(null)
+  const upcoming = useRef<Load>(null)
   const used = useRef<string[]>([])
 
   const [round, setRound] = useState<Round>(begin)
   const [phase, setPhase] = useState<Phase>('ask')
-  const [streak, setStreak] = useState(0)
-  const [best, setBest] = useState(() => recall('heavier-best', 0))
-  const [record, setRecord] = useState(false)
+  // The weight class being fought in, the highest one reached, and the wins in a row since it began.
+  const [rank, setRank] = useState(rankBefore)
+  const [reached, setReached] = useState(() => Math.max(rankBefore(), recall('reached', 0)))
+  const [wins, setWins] = useState(0)
+  const [lost, setLost] = useState(0)
+  const [picking, setPicking] = useState(false)
   const [shared, setShared] = useState('')
 
   const { pair, fresh } = round
   const over = phase === 'right' || phase === 'wrong'
   const heavy = pair[0].kg > pair[1].kg ? 0 : 1
+  const up = phase === 'right' && wins >= ROUNDS && rank < last
 
   const later = (seconds: number, run: () => void) => {
     timers.current.push(setTimeout(run, calm() ? 0 : seconds * 1000))
@@ -94,9 +102,9 @@ export default function App() {
 
   useEffect(() => sound.startSound(), [])
   useEffect(() => {
-    sound.live.streak = streak
+    sound.live.height = (rank + wins / ROUNDS) / CLASSES.length
     sound.live.waiting = phase === 'roll'
-  }, [streak, phase])
+  }, [rank, wins, phase])
 
   // The opening pair, dropped once the pictures have arrived.
   const first = useRef(round)
@@ -127,12 +135,14 @@ export default function App() {
 
   // Chooses and loads the next thing while this question is being thought about.
   useEffect(() => {
-    for (const { id } of round.pair) if (!used.current.includes(id)) used.current.push(id)
+    for (const { thing: { id } } of round.pair) if (!used.current.includes(id)) used.current.push(id)
     const stays = round.pair[round.fresh ?? 1]
-    const next = challenger(Math.random, stays, streak + 1, used.current)
+    // The win that ends a class is followed by the first question of the next one.
+    const promoted = wins + 1 >= ROUNDS && rank < last
+    const next = challenger(Math.random, stays, promoted ? rank + 1 : rank, promoted ? 0 : wins + 1, used.current)
     upcoming.current = next
     new Image().src = picture(next)
-    // Runs once for each question. The streak only changes with it.
+    // Runs once for each question. The wins only change with it.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [round])
 
@@ -145,20 +155,18 @@ export default function App() {
       scene.current?.tip(heavy, ratio(pair))
       sound.tip(heavy, ratio(pair))
       if (side === heavy) {
-        const now = streak + 1
+        const now = wins + 1
+        const promoted = now >= ROUNDS && rank < last
         setPhase('right')
-        setStreak(now)
-        if (now > best) {
-          setBest(now)
-          setRecord(true)
-          remember('heavier-best', now)
-        }
-        later(0.22, () => sound.right(now))
+        setWins(now)
+        later(0.22, () => (promoted ? sound.promoted() : sound.right(now)))
       } else {
         setPhase('wrong')
+        setLost(wins)
+        setWins(0)
         sound.wrong()
       }
-      remember('heavier-met', true)
+      remember('met', true)
     })
   }
 
@@ -167,6 +175,7 @@ export default function App() {
     const gone = (fresh === null ? 0 : 1 - fresh) as 0 | 1
     const arrives = upcoming.current!
     setPhase('ask')
+    if (up) climb(rank + 1)
     sound.fling()
     scene.current?.level()
     scene.current?.fling(gone)
@@ -178,13 +187,23 @@ export default function App() {
     })
   }
 
-  function again() {
-    const start = firstPair(Math.random)
+  function climb(to: number) {
+    setRank(to)
+    setWins(0)
+    setReached((far) => Math.max(far, to))
+    remember('rank', to)
+    remember('reached', Math.max(reached, to))
+  }
+
+  /** Clears the scale and starts a class from its first question. */
+  function again(to = rank) {
+    if (phase === 'roll') return
+    const start = firstPair(Math.random, to)
     history.replaceState(null, '', location.pathname + location.search)
     used.current = []
     setShared('')
-    setStreak(0)
-    setRecord(false)
+    setPicking(false)
+    climb(to)
     setPhase('ask')
     sound.fling()
     scene.current?.level()
@@ -200,15 +219,14 @@ export default function App() {
 
   async function send() {
     sound.press()
-    const [a, b] = pair.map(({ name }) => name[0].toLowerCase() + name.slice(1))
-    const got = streak > 1 ? `I got ${streak} in a row, then this one caught me out.` : 'This one caught me out straight away.'
-    const done = await share(`${got} Which is heavier: ${a} or ${b}?`, location.origin + location.pathname + pairAddress(pair))
+    const [a, b] = pair.map(nameOf).map((name) => name[0].toLowerCase() + name.slice(1))
+    const done = await share(`I’m a ${CLASSES[rank].name.toLowerCase()} at Heavier, and this one caught me out. Which is heavier: ${a} or ${b}?`, location.origin + location.pathname + pairAddress(pair))
     setShared(done === 'copied' ? 'Link copied' : '')
   }
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open]')) return
       const onButton = (event.target as HTMLElement).closest('button, a')
       if (event.key === 'ArrowLeft') choose(0)
       else if (event.key === 'ArrowRight') choose(1)
@@ -222,18 +240,22 @@ export default function App() {
     return () => removeEventListener('keydown', key)
   })
 
-  const told = pair[fresh ?? heavy]
-  const words =
-    phase === 'right'
-      ? { title: ratio(pair) < 1.6 ? 'Close, but right!' : ['Right!', 'Yes!', 'Correct!'][streak % 3], text: told.fact }
+  const told = factOf(pair[fresh ?? heavy])
+  const names = pair.map(nameOf)
+  const crowded = pair.some(({ count }) => count > 1)
+  const words = up
+    ? { title: `You’re a ${CLASSES[rank + 1].name.toLowerCase()}!`, text: told }
+    : phase === 'right'
+      ? { title: ratio(pair) < 1.6 ? 'Close, but right!' : ['Right!', 'Yes!', 'Correct!'][wins % 3], text: told }
       : phase === 'wrong'
-        ? { title: streak > 1 ? `You got ${streak} in a row` : streak ? 'You got one right' : 'Not that one', text: told.fact }
-        : { title: 'Which is heavier?', text: streak > 1 ? `${streak} in a row` : streak ? 'One right so far' : 'Pick one to weigh them.' }
+        ? { title: lost > 2 ? (rank < last ? 'So close to a new class' : `${lost} in a row`) : 'Not that one', text: told }
+        : { title: crowded ? 'Which side is heavier?' : 'Which is heavier?', text: rank === 0 && !wins ? 'Pick one to weigh them.' : rank === 3 && !wins ? 'Crowds count together.' : '' }
+  const { name: title } = CLASSES[rank]
 
   return (
-    <div className={`page is-${phase}`}>
+    <div className={`page is-${phase} colours-${rank % 5}`}>
       <div className="stage" ref={stage}>
-        {pair.map((thing, i) => {
+        {pair.map((one, i) => {
           const shown = over || (fresh !== null && fresh !== i)
           return (
             <button
@@ -242,18 +264,20 @@ export default function App() {
               className={`side side-${i}`}
               onClick={() => (phase === 'ask' ? choose(i as 0 | 1) : next())}
               disabled={phase === 'roll' || phase === 'wrong'}
-              aria-label={shown ? `${thing.name}, ${weigh(thing.kg).join(' ')}` : thing.name}
+              aria-label={shown ? `${names[i]}, ${weigh(one.kg).join(' ')}` : names[i]}
             >
               <span className="block" ref={(node) => void (blocks.current[i] = node!)}>
                 <span className="spot">
                   <span className="shadow" ref={(node) => void (shadows.current[i] = node!)} />
-                  <span className="thing" ref={(node) => void (sprites.current[i] = node!)}>
-                    <img src={picture(thing)} alt="" draggable={false} />
+                  <span className={one.count > 1 ? 'thing crowd' : 'thing'} ref={(node) => void (sprites.current[i] = node!)}>
+                    {Array.from({ length: one.count > 1 ? 3 : 1 }, (_, k) => (
+                      <img key={k} src={picture(one)} alt="" draggable={false} />
+                    ))}
                   </span>
                 </span>
                 <span className="label">
-                  <span className="name">{thing.name}</span>
-                  <Weight kg={thing.kg} shown={shown} />
+                  <span className="name">{names[i]}</span>
+                  <Weight kg={one.kg} shown={shown} />
                 </span>
               </span>
             </button>
@@ -268,34 +292,60 @@ export default function App() {
         </span>
       </div>
 
-      <Bar name="Heavier">{best > 0 && <p className="best">Best {best}</p>}</Bar>
+      <Bar name="Heavier" />
 
       <div className="ask" aria-live="polite">
         <h2 key={words.title}>{words.title}</h2>
         <p key={words.text}>{words.text}</p>
-        {over && <p className="hush">{`${pair[heavy].name} is heavier.`}</p>}
+        {over && <p className="hush">{`${names[heavy]} ${pair[heavy].count > 1 ? 'are' : 'is'} heavier.`}</p>}
       </div>
 
       <div className="acts">
+        <button type="button" className="rank" onClick={() => (sound.press(), setPicking(true))}>
+          <span>{title}</span>
+          {rank < last ? (
+            <span className="pips">
+              <span className="hush">{`${Math.min(wins, ROUNDS)} of ${ROUNDS} in a row`}</span>
+              {Array.from({ length: ROUNDS }, (_, i) => (
+                <i key={i} data-won={i < wins || undefined} />
+              ))}
+            </span>
+          ) : (
+            <span className="row">{wins} in a row</span>
+          )}
+        </button>
         {phase === 'right' && (
           <button type="button" className="act" onClick={next}>
-            Next
+            {up ? 'Step up' : 'Next'}
           </button>
         )}
         {phase === 'wrong' && (
-          <>
-            <button type="button" className="act" onClick={again}>
-              Play again
+          <div className="pair">
+            <button type="button" className="act" onClick={() => again()}>
+              Try again
             </button>
             <button type="button" className="act act-light" onClick={send}>
               <Icon name="share" />
               {shared || 'Ask a friend'}
             </button>
-          </>
+          </div>
         )}
-        {phase === 'ask' && streak === 0 && <p className="keys">Or press the left and right arrow keys.</p>}
-        {record && phase === 'wrong' && <span className="hush">That’s your best yet.</span>}
+        {phase === 'ask' && rank === 0 && !wins && <p className="keys">Or press the left and right arrow keys.</p>}
       </div>
+
+      <Sheet open={picking} title="Weight classes" onClose={() => setPicking(false)}>
+        <p>Get {['none', 'one', 'two', 'three', 'four', 'five'][ROUNDS]} right in a row to go up a class. One mistake and you start the class again.</p>
+        <ol className="classes">
+          {CLASSES.map(({ name, says }, i) => (
+            <li key={name}>
+              <button type="button" aria-current={i === rank} disabled={i > reached} onClick={() => again(i)}>
+                <b>{name}</b>
+                <small>{says}</small>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </Sheet>
     </div>
   )
 }
