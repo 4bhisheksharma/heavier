@@ -35,5 +35,9 @@ export default defineConfig({
   plugins: [react(), page()],
   // Older than Vite's default, for iPhones that stopped at iOS 15.
   // Pictures stay as files, so only the ones a player meets are downloaded.
-  build: { target: ['es2020', 'safari15', 'chrome100', 'firefox100'], assetsInlineLimit: 0 },
+  build: {
+    rolldownOptions: { input: ['index.html', 'multiplayer.html'] },
+    target: ['es2020', 'safari15', 'chrome100', 'firefox100'],
+    assetsInlineLimit: 0,
+  },
 })

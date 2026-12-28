@@ -1,0 +1,146 @@
+/* Two halves of a scale: you on one side, your friend on the other. */
+.rooms {
+  --key: var(--ink);
+  --key-ink: #fff;
+  --key-round: 1.75rem;
+  --plain: #fff;
+  --edge: 0 solid transparent;
+  --field: rgb(255 255 255 / 0.72);
+  --title: 800 clamp(1.625rem, 7.6vw, 2.5rem) / 1.15 var(--display);
+  align-items: stretch;
+}
+
+.rooms .room {
+  width: 100%;
+}
+
+.rooms .key {
+  font: 600 1.0625rem/1.2 var(--display);
+}
+
+.rooms .door input {
+  border-radius: 1.25rem;
+}
+
+.rooms .code span,
+.rooms .people li {
+  border-radius: 1.25rem;
+}
+
+.rooms .code span,
+.rooms .wins {
+  font-weight: 800;
+}
+
+.weighing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: calc(3.5rem + env(safe-area-inset-top));
+  background: linear-gradient(90deg, var(--pink) 50%, var(--yellow) 50%);
+}
+
+.weighing .ask {
+  position: relative;
+}
+
+.fuse {
+  width: min(16rem, 60vw);
+  height: 0.625rem;
+  margin: 0.625rem auto 0;
+  overflow: hidden;
+  border-radius: 0.3125rem;
+  background: rgb(42 11 31 / 0.16);
+}
+
+.fuse i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+  transform-origin: 0 50%;
+  transition: transform 120ms linear;
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 1.875rem;
+}
+
+.picks b {
+  max-width: 9rem;
+  padding: 0 0.75rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--ink);
+  color: #fff;
+  font: 600 0.9375rem/1.875rem var(--display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: pop 260ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.weighing .tally {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: auto;
+  padding: 0 1rem max(1rem, env(safe-area-inset-bottom));
+  font: 600 1.0625rem/1.2 var(--display);
+  text-align: center;
+  pointer-events: none;
+}
+
+.tally > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tally b {
+  font-weight: 800;
+  font-size: 1.75rem;
+}
+
+.weighing .nth {
+  font: 500 1rem/1.2 var(--font);
+}
+
+.rooms .count-in {
+  background: linear-gradient(90deg, var(--pink) 50%, var(--yellow) 50%);
+}
+
+@media (max-height: 30rem) {
+  .rooms .bar {
+    position: relative;
+  }
+
+  .weighing {
+    padding-top: 0.625rem;
+  }
+
+  .weighing .ask {
+    padding-top: 0;
+    z-index: 6;
+  }
+
+  .weighing .tally {
+    padding-bottom: 0.5rem;
+  }
+
+  .label .picks {
+    min-height: 1.5rem;
+  }
+
+  .picks b {
+    line-height: 1.5rem;
+  }
+}
