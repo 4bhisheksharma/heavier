@@ -1,3 +1,4 @@
+import { Steps } from '../kit/Help.tsx'
 import * as sound from '../sound.ts'
 import type { Versus } from './rooms/game.ts'
 import { SameScale } from './SameScale.tsx'
@@ -8,11 +9,14 @@ export const game: Versus = {
   title: 'Who knows their weights?',
   says: 'You both get the same question. Be right, and be quick about it.',
   how: (
-    <>
-      <p>There are eight questions, and each one is harder than the last. You have nine seconds to tap the heavier side, or press the left or right arrow key.</p>
-      <p>The right answer is worth two points. If you’re both right, whoever was slower gets one.</p>
-      <p>Neither of you can see the other’s pick until you’ve both made one. Each clock runs on its own device, so a slow connection doesn’t cost you anything.</p>
-    </>
+    <Steps
+      steps={[
+        ['Pick', 'Tap the heavier side, or press the left or right arrow key.'],
+        ['Be quick', 'There are eight questions, with nine seconds for each.'],
+        ['Win', 'Right is two points. If you’re both right, the slower one gets one point.'],
+        ['No peeking', 'You see each other’s pick once you’ve both made one.'],
+      ]}
+    />
   ),
   ending({ how, won }, _, me, other) {
     if (how === 'gone') return { title: 'Stopped halfway', text: `${other} lost the connection, so nobody won.` }
