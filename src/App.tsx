@@ -319,11 +319,11 @@ export default function App() {
         title="How to play"
         onClose={() => setHelp(false)}
         steps={[
-          ['Pick a side', 'Tap the object — or pile of smaller objects — that you think weighs more.'],
-          ['Step up', `Get ${ROUNDS} right in a row to climb into a heavier weight class. Tap the rank badge to revisit unlocked classes.`],
-          ['See the scale', 'Each answer drops onto the scale with its real weight and a short note.'],
+          ['Pick a side', 'Tap the one you think weighs more. Sometimes one side is a pile of small things.'],
+          ['Step up', `Get ${ROUNDS} right in a row to move up to heavier things. Tap your class at the bottom to go back to an old one.`],
+          ['See the scale', 'Both sides drop onto the scale, and you find out what they really weigh.'],
         ]}
-        keys="press Left or Right arrow keys to pick."
+        keys="the left and right arrows pick a side."
       />
     </div>
   )

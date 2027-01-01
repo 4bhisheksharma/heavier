@@ -1,0 +1,50 @@
+/* The page for addresses that lead nowhere. */
+.ball {
+  transform: translateY(4px);
+  transition: transform 1.2s cubic-bezier(0.3, 1.3, 0.5, 1);
+  animation: drop 700ms cubic-bezier(0.5, 0, 0.8, 0.5);
+}
+
+@keyframes drop {
+  from {
+    transform: translateY(-420px);
+  }
+}
+
+.skin,
+.thread,
+.tonne {
+  transition: opacity 500ms;
+}
+
+.skin,
+.thread {
+  opacity: 0;
+}
+
+.lost[data-on] .skin,
+.lost[data-on] .thread {
+  opacity: 1;
+}
+
+.lost[data-on] .tonne {
+  opacity: 0;
+}
+
+.lost[data-on] .ball {
+  transform: translateY(-16px);
+}
+
+.lost-zero > svg {
+  animation: none;
+}
+
+.lost[data-on] .lost-zero > svg {
+  animation: float 3.5s infinite alternate ease-in-out;
+}
+
+@keyframes float {
+  to {
+    transform: translateY(-9%);
+  }
+}
