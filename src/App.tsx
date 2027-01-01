@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bar } from './kit/Bar.tsx'
 import { calm } from './kit/frame.ts'
+import { Help } from './kit/Help.tsx'
 import { Icon } from './kit/Icon.tsx'
 import { recall, remember } from './kit/memory.ts'
 import { share } from './kit/share.ts'
@@ -51,6 +52,7 @@ export default function App() {
   const [wins, setWins] = useState(0)
   const [lost, setLost] = useState(0)
   const [picking, setPicking] = useState(false)
+  const [help, setHelp] = useState(false)
   const [shared, setShared] = useState('')
 
   const { pair, fresh } = round
@@ -254,7 +256,11 @@ export default function App() {
         </span>
       </div>
 
-      <Bar name="Heavier" />
+      <Bar name="Heavier">
+        <button type="button" className="tool" aria-label="Help" title="Help" onClick={() => (sound.press(), setHelp(true))}>
+          <Icon name="help" />
+        </button>
+      </Bar>
 
       <div className="ask" aria-live="polite">
         <h2 key={words.title}>{words.title}</h2>
@@ -308,6 +314,17 @@ export default function App() {
           ))}
         </ol>
       </Sheet>
+      <Help
+        open={help}
+        title="How to play"
+        onClose={() => setHelp(false)}
+        steps={[
+          ['Pick a side', 'Tap the object — or pile of smaller objects — that you think weighs more.'],
+          ['Step up', `Get ${ROUNDS} right in a row to climb into a heavier weight class. Tap the rank badge to revisit unlocked classes.`],
+          ['See the scale', 'Each answer drops onto the scale with its real weight and a short note.'],
+        ]}
+        keys="press Left or Right arrow keys to pick."
+      />
     </div>
   )
 }
